@@ -1,0 +1,125 @@
+{
+  "title": "Choose the visual world for the agent board",
+  "question": "The roll assigned the Engineering Shift Log. Keep it, take an alternate, or re-roll.",
+  "options": [
+    {
+      "id": "assigned",
+      "label": "Engineering Shift Log",
+      "kicker": "THE ROLL",
+      "lineage": "green engineering computation pads and plant shift logbooks",
+      "thesis": "Every project is one ruled line in a log: where it stands is the entry, not a card.",
+      "palette": ["#e9efe4", "#c9d6c1", "#2b2f2a", "#c2372b", "#2f5fa8"],
+      "materials": ["pale green grid paper", "graphite ink", "red and blue pencil marks"],
+      "viewport": "A full-width ruled ledger: project, branch, last touched, and a one-sentence 'where it stands' per line; waiting questions written in red in the right margin.",
+      "risk": "Can read as a plain table if the ruling and margin marks are set timidly.",
+      "raised": [
+        {"from": "Vertical video feed", "raise": "The top line of the pad is reserved for the single most urgent question, owning attention like one item owns a screen."},
+        {"from": "Design annual plate section", "raise": "All structure comes from 1px rules and the grid: zero radius, no shadows, no card boxes anywhere."},
+        {"from": "Crouwel grid specimen", "raise": "The pad grid is the real layout grid: rows and columns snap to its lines at every width."},
+        {"from": "Split-flap concourse", "raise": "Columns never move; only the entries in them change."}
+      ],
+      "wireframe": {"cols":12,"rows":10,"regions":[
+        {"label":"masthead: date, counts","x":0,"y":0,"w":12,"h":1},
+        {"label":"urgent line","x":0,"y":1,"w":12,"h":1,"accent":true},
+        {"label":"ledger lines: project · branch · when · where it stands","x":0,"y":2,"w":9,"h":8},
+        {"label":"margin: questions in red","x":9,"y":2,"w":3,"h":8,"accent":true}
+      ]}
+    },
+    {
+      "id": "model-pick",
+      "label": "Terminal TUI",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "htop, lazygit and other terminal UIs",
+      "thesis": "The board as a native cmux citizen: box-drawing panes, keyboard first, ANSI colors.",
+      "palette": ["#fbfaf7", "#1d1f21", "#b8312f", "#2a7a3b", "#a07800"],
+      "materials": ["monospace cells", "box-drawing borders", "ANSI 16-color states"],
+      "viewport": "A pane split: project list left, selected project's sessions right, questions in a bottom pane, all in one monospace grid.",
+      "risk": "Familiar: it is where most dev-tool dashboards land, and long summaries fight a fixed cell grid.",
+      "wireframe": {"cols":12,"rows":10,"regions":[
+        {"label":"status line","x":0,"y":0,"w":12,"h":1},
+        {"label":"projects pane","x":0,"y":1,"w":5,"h":6},
+        {"label":"sessions pane","x":5,"y":1,"w":7,"h":6},
+        {"label":"questions pane","x":0,"y":7,"w":12,"h":3,"accent":true}
+      ]}
+    },
+    {
+      "id": "challenger-gate-board",
+      "label": "Gate Board",
+      "verdict": "competitive",
+      "lineage": "airport boarding pass and departure gate board",
+      "thesis": "Projects as departures: ranked by last activity, a changed row moves in place and stays lit until you notice.",
+      "palette": ["#f4f4f1", "#121417", "#e8a317", "#5b6168"],
+      "materials": ["segmented pass", "tabular figures", "one alert color"],
+      "viewport": "A fixed-column board of projects; clicking one tears off a boarding pass with its sessions.",
+      "case": "Fuses well on clarity (change you notice is exactly the job); loses on identification, nothing about it is the developer's own world.",
+      "risk": "Travel metaphor can feel like a costume over a dev tool.",
+      "hero": "https://impeccable.style/worlds/cards/vernacular-ephemera-boarding-pass-and-gate-board-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/vernacular-ephemera-boarding-pass-and-gate-board.webp"
+    },
+    {
+      "id": "challenger-video-feed",
+      "label": "Vertical Feed",
+      "verdict": "declined",
+      "lineage": "full-screen vertical video feeds",
+      "thesis": "One project fills the screen; flick to the next.",
+      "palette": ["#000000", "#ffffff"],
+      "materials": ["full-bleed frames", "glyph rail"],
+      "viewport": "One project per viewport with actions stacked on the right.",
+      "case": "Loses both axes: the job is seeing all projects at once.",
+      "kept": "One thing owns attention: the most urgent question gets the top line.",
+      "risk": "Hides everything but one project.",
+      "hero": "https://impeccable.style/worlds/cards/pop-culture-shelf-vertical-video-feed-surface-hero.webp"
+    },
+    {
+      "id": "challenger-annual-plate",
+      "label": "Design Annual Plates",
+      "verdict": "declined",
+      "lineage": "design annual plate sections",
+      "thesis": "Projects as printed plates with registration marks.",
+      "palette": ["#f5f4f6", "#16181a", "#dcddf3"],
+      "materials": ["uncoated stock", "hairlines", "rotating stamp"],
+      "viewport": "A 4-up plate grid with a mono token bar.",
+      "case": "Loses both axes: a showcase form for a status job.",
+      "kept": "Structure from 1px hairlines only, zero radius.",
+      "risk": "Pretty, slow to scan."
+    },
+    {
+      "id": "challenger-split-flap",
+      "label": "Split-Flap Concourse",
+      "verdict": "declined",
+      "lineage": "rail station split-flap boards",
+      "thesis": "Agents as departures on a clacking board.",
+      "palette": ["#111111", "#f2f2f2", "#f0a020"],
+      "materials": ["matte black flaps", "steel frame", "amber lamps"],
+      "viewport": "Ruled rows of flaps, one per project.",
+      "case": "Loses both: black board is the dark look you rejected, and caps cells can't hold a summary.",
+      "kept": "Columns never move; only their contents change.",
+      "risk": "Novelty wears off; summaries don't fit."
+    },
+    {
+      "id": "challenger-crouwel",
+      "label": "Crouwel Grid Specimen",
+      "verdict": "declined",
+      "lineage": "Wim Crouwel gridded posters",
+      "thesis": "A visible construction grid with monumental letterforms.",
+      "palette": ["#ffffff", "#9fb7e0", "#111111"],
+      "materials": ["graph-paper grid", "constructed letters"],
+      "viewport": "Project names built on the grid at poster scale.",
+      "case": "Loses both: poster scale wastes the narrow pane.",
+      "kept": "The grid is visible and is the real layout grid.",
+      "risk": "Unreadable at side-pane width."
+    }
+  ],
+  "reroll": {"registers": ["safer", "bolder"]},
+  "buildPath": {"value": "code", "toggle": false},
+  "canon": true,
+  "canonCard": {
+    "label": "The category standard",
+    "thesis": "A clean neutral app dashboard: sidebar, table of projects, status pills.",
+    "palette": ["#ffffff", "#111827", "#5e6ad2"],
+    "materials": ["neutral surfaces", "status pills", "sidebar nav"],
+    "viewport": "Sidebar of projects, main table, a questions panel on the right.",
+    "risk": "Indistinguishable from every SaaS admin by design."
+  },
+  "steer": true
+}

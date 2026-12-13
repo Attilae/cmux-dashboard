@@ -1,0 +1,41 @@
+handoff_version: 1
+skill: design
+status: complete
+objective: Research dashboard patterns, compare Agent Board, and produce an implementation plan.
+inputs_used:
+  - PRODUCT.md
+  - DESIGN.md
+  - README.md
+  - Current working-tree source and wide desktop rendering
+artifacts_created:
+  - path: digital-product/design/dashboard-research.md
+    type: research-and-comparison
+    owner: design
+  - path: design-plans/dashboard-improvements.md
+    type: proposed-implementation-plan
+    owner: design
+decisions:
+  - Preserve departure-board identity and project-first overview.
+  - Prioritize feed reliability and refresh continuity before visual refinements.
+constraints:
+  - Local-only, dependency-free vanilla web application.
+  - No production source changes in this task.
+assumptions:
+  - Existing single-owner workflow and explicit theme preference remain binding.
+risks:
+  - Heuristic questions do not prove blocked work.
+  - Polling replaces interactive regions.
+unresolved:
+  - Rendered narrow and light-theme verification.
+  - Owner validation of request age ordering.
+validation:
+  performed:
+    - Repository and semantic graph inspection.
+    - Live wide desktop dark-theme review.
+    - External official pattern research.
+  remaining:
+    - Responsive, keyboard, screen-reader, contrast, and failure-state validation.
+    - Owner task trials.
+recommended_next:
+  - skill: frontend
+    reason: Implement phased corrections using existing vanilla components and state model.

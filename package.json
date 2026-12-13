@@ -1,0 +1,17 @@
+{
+  "name": "cmux-dashboard",
+  "version": "0.1.0",
+  "description": "A local board for every cmux workspace: where each project stands and what the agents are asking you.",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "check": "node scripts/check.js",
+    "morning-brief": "node scripts/morning-brief.mjs",
+    "test": "node --test"
+  }
+}

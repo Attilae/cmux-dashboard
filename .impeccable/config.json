@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "public/index.html"
+        ],
+        "createdAt": "2026-11-10T13:16:32.566Z",
+        "reason": "Agent review: the only finding is the theme segmented-control track; DESIGN.md specifies 2px track padding around 30px centered-text buttons. Rendered control preserves this intentional compact geometry."
+      }
+    ]
+  }
+}

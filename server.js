@@ -1,0 +1,90 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildState } from './lib/state.js';
+import { readCmuxWorkspaces, focusWorkspace } from './lib/cmux.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(HERE, 'public');
+const PORT = Number(process.env.PORT || 4317);
+const HOST = process.env.HOST || '127.0.0.1';
+const DEFAULT_DAYS = Number(process.env.LOOKBACK_DAYS || 14);
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+};
+
+function send(res, status, body, type = 'application/json; charset=utf-8') {
+  res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
+  res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    let data = '';
+    req.on('data', (c) => {
+      data += c;
+      if (data.length > 10_000) req.destroy();
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(data || '{}'));
+      } catch {
+        resolve({});
+      }
+    });
+  });
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+
+  // The API reads private session logs: answer only same-origin browser calls.
+  const origin = req.headers.origin;
+  if (origin && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(origin)) {
+    return send(res, 403, { error: 'forbidden origin' });
+  }
+
+  try {
+    if (req.method === 'GET' && url.pathname === '/api/state') {
+      const days = Math.min(90, Math.max(1, Number(url.searchParams.get('days')) || DEFAULT_DAYS));
+      return send(res, 200, buildState({ lookbackDays: days }));
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/focus') {
+      const { key } = await readBody(req);
+      const ws = readCmuxWorkspaces().workspaces.find((w) => w.key === key);
+      if (!ws) return send(res, 404, { ok: false, error: 'That workspace is no longer in cmux.' });
+      return send(res, 200, await focusWorkspace(ws));
+    }
+
+    if (req.method === 'GET') {
+      const rel = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+      const file = path.join(PUBLIC, path.normalize(rel));
+      if (!file.startsWith(PUBLIC + path.sep)) return send(res, 404, 'not found', 'text/plain');
+      fs.readFile(file, (err, buf) => {
+        if (err) return send(res, 404, 'not found', 'text/plain');
+        send(res, 200, buf, TYPES[path.extname(file)] || 'application/octet-stream');
+      });
+      return;
+    }
+
+    send(res, 405, { error: 'method not allowed' });
+  } catch (err) {
+    console.error(err);
+    send(res, 500, { error: String(err?.message || err) });
+  }
+});
+
+server.listen(PORT, HOST, () => {
+  const inCmux = !!process.env.CMUX_SOCKET_PATH || !!process.env.CMUX_WORKSPACE_ID;
+  console.log(`cmux dashboard → http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
+  if (!inCmux) {
+    console.log('Tip: start it from a cmux terminal so "Open in cmux" can switch workspaces.');
+  }
+});
