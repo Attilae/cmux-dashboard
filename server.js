@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildState } from './lib/state.js';
-import { readCmuxWorkspaces, focusWorkspace } from './lib/cmux.js';
+import { readCmuxWorkspaces, focusInCmux } from './lib/cmux.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, 'public');
@@ -57,10 +57,11 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (req.method === 'POST' && url.pathname === '/api/focus') {
-      const { key } = await readBody(req);
+      const { key, panelId } = await readBody(req);
+      const pane = typeof panelId === 'string' ? panelId : null;
       const ws = readCmuxWorkspaces().workspaces.find((w) => w.key === key);
-      if (!ws) return send(res, 404, { ok: false, error: 'That workspace is no longer in cmux.' });
-      return send(res, 200, await focusWorkspace(ws));
+      if (!ws && !pane) return send(res, 404, { ok: false, error: 'That workspace is no longer in cmux.' });
+      return send(res, 200, await focusInCmux(ws, pane));
     }
 
     if (req.method === 'GET') {

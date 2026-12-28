@@ -35,6 +35,7 @@ The board works like an airport departure board: one row per project, most recen
 - **Requests:** explicit requests first, oldest first within each evidence group. Hide/Restore affects only this browser; hiding never answers the agent or decreases the global request total. Existing dismissed preferences migrate on matching events.
 - **Filters:** search and project-state filters affect the project list and requests. Header totals cover the full lookback. Narrow panes have Projects / Requests controls with separate scroll positions.
 - **Project pass:** click a project or request to inspect sessions. A request opens its own session first. Tab stays inside the drawer, Escape closes it, and focus returns to the opener. Polling preserves controls, expanded messages, and scroll.
+- **Open pane / Open in cmux:** requests and sessions open in a cmux pane jump straight to that pane. Otherwise, the button switches to the workspace. Claude panes match by session ID, Codex panes by a unique thread title.
 - **Feed health:** successful checks and offline age remain visible at narrow widths. Retry recovers failed reads while retaining the last successful data. Source warnings report unavailable cmux, Claude, or Codex roots; they are availability checks, not validation of every log record.
 - **Light / Dark:** light is the default; the choice is remembered in this browser.
 
