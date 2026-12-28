@@ -1,7 +1,7 @@
 import { contentSignature, isExplicit, requestCounts } from './model.js';
 import { patchHtml } from './dom.js';
 const AGENT_NAME = { claude: 'Claude', codex: 'Codex' };
-const KIND_NAME = { choice: 'Question', plan: 'Plan approval', asked: 'Possible follow-up' };
+const KIND_NAME = { choice: 'Question', plan: 'Plan approval', permission: 'Permission', asked: 'Possible follow-up' };
 const STATUS = {
   'needs-you': { cls: 'wait', text: 'Needs input' },
   working: { cls: 'run', text: 'Running' },
@@ -55,6 +55,7 @@ const store = {
 };
 
 let state = null;
+let reload = false; // something changed while a load was in flight
 let lastJson = '';
 let openProject = null;
 let opener = null;
@@ -189,15 +190,17 @@ async function copy(text, what = 'Copied') {
   }
 }
 
-async function focusInCmux(key) {
+async function focusInCmux(key, panelId) {
   try {
     const res = await fetch('/api/focus', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ key }),
+      body: JSON.stringify({ key, panelId }),
     });
     const data = await res.json();
-    toast(data.ok ? 'Switched cmux to that workspace' : data.error || 'cmux did not respond');
+    if (!data.ok) toast(data.error || 'cmux did not respond');
+    else if (data.pane) toast('Switched cmux to that pane');
+    else toast(panelId ? 'That pane is closed. Switched to its workspace' : 'Switched cmux to that workspace');
   } catch {
     toast('The board server is not responding. Is npm start still running?');
   }
@@ -236,15 +239,16 @@ function rememberNew() {
 function updateFeed() {
   const message = offline
     ? (lastOk ? `Offline · last updated ${ago(new Date(lastOk).toISOString())}` : 'Could not read the board.')
-    : (lastOk ? 'Live · checked every 5s' : 'Reading local sessions…');
+    : (lastOk ? (state?.live ? 'Live · cmux events' : 'Live · checked every 5s') : 'Reading local sessions…');
   if (els.feed.textContent !== message) els.feed.textContent = message;
   els.feed.classList.toggle('off', offline);
   $('#retry').hidden = !offline;
 }
 
 async function load() {
-  if (loading) return;
+  if (loading) { reload = true; return; }
   loading = true;
+  reload = false;
   const days = els.days.value;
   try {
     const res = await fetch(`/api/state?days=${days}`, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
@@ -272,7 +276,7 @@ async function load() {
   } finally {
     loading = false;
     updateFeed();
-    if (days !== els.days.value) load();
+    if (reload || days !== els.days.value) load();
   }
 }
 
@@ -452,7 +456,7 @@ function slipHtml(q) {
         ${q.detail ? `<details class="more" data-key="plan:${esc(q.id)}"><summary>${ICON.chevron}The plan</summary><div class="md">${md(q.detail)}</div></details>` : ''}
         ${q.context && q.kind === 'asked' ? `<details class="more" data-key="ctx:${esc(q.id)}"><summary>${ICON.chevron}Full message</summary><div class="md">${md(q.context)}</div></details>` : ''}
         <div class="slip-actions">
-          ${p?.source === 'cmux' && state.canFocus ? `<button class="btn primary" type="button" data-focus="${esc(q.projectKey)}">${ICON.open}Open in cmux</button>` : ''}
+          ${p?.source === 'cmux' && state.canFocus ? `<button class="btn primary" type="button" data-focus="${esc(q.projectKey)}"${q.panelId ? ` data-panel="${esc(q.panelId)}"` : ''}>${ICON.open}${q.panelId ? 'Open pane' : 'Open in cmux'}</button>` : ''}
           <button class="btn" type="button" data-copy="${esc(q.resumeCommand)}">Copy resume</button>
           <button class="btn text" type="button" data-dismiss="${esc(q.id)}">${isDismissed ? 'Restore' : 'Hide'}</button>
         </div>
@@ -460,7 +464,7 @@ function slipHtml(q) {
     </article>`;
 }
 
-function stubHtml(s) {
+function stubHtml(s, projectKey) {
   const statusChip = {
     question: '<span class="chip wait">Needs input</span>',
     working: '<span class="chip run"><span class="lamp"></span>Running</span>',
@@ -485,6 +489,7 @@ function stubHtml(s) {
       ${s.lastPrompt ? `<div class="seg"><span class="lbl">You asked</span><p class="you">${esc(s.lastPrompt)}</p></div>` : ''}
       ${s.lastAssistant ? `<details class="more" data-key="last:${esc(s.id)}"><summary>${ICON.chevron}Last message from ${AGENT_NAME[s.agent]}</summary><div class="md">${md(s.lastAssistant)}</div></details>` : ''}
       ${s.prs.length ? `<div class="prs">${s.prs.slice(-4).map((pr) => `<a href="${esc(pr.url)}" target="_blank" rel="noreferrer">${esc(pr.repo || '')}#${esc(pr.number)}</a>`).join('')}</div>` : ''}
+      ${s.panelId && state.canFocus ? `<div class="slip-actions"><button class="btn" type="button" data-focus="${esc(projectKey)}" data-panel="${esc(s.panelId)}">${ICON.open}Open pane</button></div>` : ''}
       <button class="scan" type="button" data-copy="${esc(s.resumeCommand)}" title="Copy the resume command">
         <code>${esc(s.resumeCommand)}</code><span>Copy</span>
       </button>
@@ -535,7 +540,7 @@ function renderPass() {
         ${!current ? '<p class="source-warning">This project is no longer in the current lookback. Showing the last available session details.</p>' : ''}
         ${openSession && !p.sessions.some((session) => session.id === openSession) ? '<p class="source-warning">This session is no longer in the current lookback.</p>' : ''}
         ${!state.canFocus ? '<p class="queue-note">Workspace opening is unavailable. Start the server inside cmux, or copy a session resume command.</p>' : ''}
-        ${sessions.length ? sessions.map(stubHtml).join('') : `<div class="empty"><strong>No sessions</strong>No Claude Code or Codex sessions in this folder in the last ${state.lookbackDays} days.</div>`}
+        ${sessions.length ? sessions.map((s) => stubHtml(s, p.key)).join('') : `<div class="empty"><strong>No sessions</strong>No Claude Code or Codex sessions in this folder in the last ${state.lookbackDays} days.</div>`}
         ${p.sessions.length > LIMIT ? `<button class="btn ghost" type="button" data-more style="margin-top:16px">${expandedSessions ? 'Show fewer' : `Show ${p.sessions.length - LIMIT} more sessions`}</button>` : ''}
       </div>`);
   });
@@ -617,7 +622,7 @@ document.addEventListener('click', (e) => {
   if (t.hasAttribute('data-clear')) { els.filter.value = ''; workflow.value = 'all'; store.set('workflow', 'all'); render(); return els.filter.focus(); }
   if (t.hasAttribute('data-show-hidden')) { showDismissed = true; return renderQuestions(); }
   if (t.dataset.copy !== undefined) return copy(t.dataset.copy, 'Command copied');
-  if (t.dataset.focus !== undefined) return focusInCmux(t.dataset.focus);
+  if (t.dataset.focus !== undefined) return focusInCmux(t.dataset.focus, t.dataset.panel);
   if (t.dataset.close !== undefined) return closePass();
   if (t.dataset.themeSet) return setTheme(t.dataset.themeSet);
   if (t.dataset.parked !== undefined) {
@@ -683,5 +688,7 @@ els.board.addEventListener('pointerleave', () => state && renderBoard());
 document.body.dataset.view = activeView;
 load();
 setInterval(load, POLL_MS);
+// Refresh as soon as cmux reports something. Polling stays as the fallback, and covers Codex logs.
+new EventSource('/api/events').addEventListener('change', load);
 // Keep relative times fresh even when the data hasn't changed.
 setInterval(() => state && render(), 60_000);
