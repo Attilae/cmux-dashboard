@@ -18,7 +18,7 @@ Then open it as a browser pane next to your work:
 /Applications/cmux.app/Contents/Resources/bin/cmux new-pane --type browser --url http://127.0.0.1:4317
 ```
 
-Options (environment variables): `PORT` (default `4317`), `LOOKBACK_DAYS` (default `14`), and `CMUX_CLI` for a non-standard cmux path.
+Options (environment variables): `PORT` (default `4317`), `LOOKBACK_DAYS` (default `14`), `SIDEBAR_PILLS=0` to turn off sidebar pills, and `CMUX_CLI` for a non-standard cmux path.
 
 `npm run check` prints what the board would show, without starting the server.
 
@@ -56,6 +56,12 @@ Sessions are matched to a cmux workspace by session ID (Claude panes) or by thre
 ## Live updates
 
 When the server runs inside cmux, it follows `cmux events` and refreshes the board about a second after Claude Code starts, stops or asks for permission. It keeps only session IDs, tool names and times from those events. The board still checks every 5 seconds as a fallback, and that is how most Codex changes arrive. The header shows `Live · cmux events` while the stream is connected. Keep the terminal that started the server open: cmux refuses processes that have outlived it, and the board then falls back to polling.
+
+## Sidebar pills
+
+While the server runs inside cmux, each workspace with a blocked agent gets an orange pill in cmux's sidebar: `Question`, `Approve plan`, `Permission: Bash`, or a count such as `2 requests`. It disappears once you answer, or when the server stops. No browser pane needs to be open.
+
+This sits beside cmux's own Claude pill, whose `Needs input` can also mean an agent is simply idle. Only sessions open in a pane count; possible follow-ups and requests hidden in a browser don't affect pills.
 
 ## Limits
 

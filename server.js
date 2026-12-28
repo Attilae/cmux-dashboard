@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildState } from './lib/state.js';
 import { followCmux } from './lib/events.js';
+import { createPills } from './lib/pills.js';
 import { readCmuxWorkspaces, focusInCmux } from './lib/cmux.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -44,12 +45,34 @@ function readBody(req) {
 
 const listeners = new Set();
 const live = followCmux(() => {
+  syncPills();
   for (const res of listeners) res.write('event: change\ndata: {}\n\n');
 });
 setInterval(() => {
   for (const res of listeners) res.write(': keep-alive\n\n');
 }, 25_000).unref();
-for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit());
+
+// Sidebar pills work with no board open. Codex requests don't arrive as events, hence the timer.
+const pills = process.env.SIDEBAR_PILLS === '0' ? null : createPills();
+function syncPills() {
+  if (!pills || !live.connected) return;
+  try {
+    pills.sync(buildState({ lookbackDays: DEFAULT_DAYS, live }).questions);
+  } catch (err) {
+    console.error(err);
+  }
+}
+setInterval(syncPills, 10_000).unref();
+
+let closing = false;
+async function shutdown() {
+  if (closing) return;
+  closing = true;
+  live.stop();
+  await Promise.race([pills?.clear(), new Promise((done) => setTimeout(done, 2000))]);
+  process.exit();
+}
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, shutdown);
 process.on('exit', () => live.stop());
 
 const server = http.createServer(async (req, res) => {
