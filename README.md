@@ -20,7 +20,7 @@ Then open it as a browser pane next to your work:
 
 ### In the cmux Dock
 
-This needs a cmux version whose Dock supports browser controls (0.64.7 doesn't). Put this in `~/.config/cmux/dock.json`; `cwd` is relative to your home folder:
+This needs a cmux version whose Dock supports browser controls (0.65.2 works, 0.64.7 doesn't). Put this in `~/.config/cmux/dock.json`; `cwd` is relative to your home folder:
 
 ```json
 {

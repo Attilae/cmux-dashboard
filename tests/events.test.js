@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyEvent } from '../lib/events.js';
+import { applyEvent, sessionIdOf } from '../lib/events.js';
 import { sessionStatus, permissionRequest } from '../lib/state.js';
 
 const T = Date.parse('2026-12-28T12:00:00Z');
@@ -20,6 +20,16 @@ test('hook events track a session under its log ID', () => {
   assert.equal(sessions.get('abc').state, 'idle');
   assert.equal(applyEvent(sessions, { type: 'heartbeat' }), false);
   assert.equal(applyEvent(sessions, { type: 'event', name: 'workspace.renamed' }), true);
+});
+
+test('session IDs are read from both cmux formats', () => {
+  const id = '3f2b8c1e-0000-4000-8000-1234567890ab';
+  const b64 = (s) => Buffer.from(s).toString('base64');
+  assert.equal(sessionIdOf(`cmux-feed-v1:${b64('claude')}:${b64(id)}`, 'claude'), id);
+  assert.equal(sessionIdOf(`cmux-feed-v1:${b64('claude')}:${b64(id).replace(/=+$/, '')}`, 'claude'), id);
+  assert.equal(sessionIdOf(`claude-${id}`, 'claude'), id);
+  assert.equal(sessionIdOf(id, 'claude'), id);
+  assert.equal(sessionIdOf(undefined, 'claude'), null);
 });
 
 test('a permission prompt survives a Feed timeout and clears on a decision or a stop', () => {
