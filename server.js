@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildState } from './lib/state.js';
+import { followCmux } from './lib/events.js';
 import { readCmuxWorkspaces, focusInCmux } from './lib/cmux.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -41,6 +42,16 @@ function readBody(req) {
   });
 }
 
+const listeners = new Set();
+const live = followCmux(() => {
+  for (const res of listeners) res.write('event: change\ndata: {}\n\n');
+});
+setInterval(() => {
+  for (const res of listeners) res.write(': keep-alive\n\n');
+}, 25_000).unref();
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit());
+process.on('exit', () => live.stop());
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
@@ -53,7 +64,16 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && url.pathname === '/api/state') {
       const days = Math.min(90, Math.max(1, Number(url.searchParams.get('days')) || DEFAULT_DAYS));
-      return send(res, 200, buildState({ lookbackDays: days }));
+      return send(res, 200, buildState({ lookbackDays: days, live }));
+    }
+
+    // Says only that something changed; the page then fetches /api/state.
+    if (req.method === 'GET' && url.pathname === '/api/events') {
+      res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' });
+      res.write('retry: 3000\n\n');
+      listeners.add(res);
+      res.on('close', () => listeners.delete(res));
+      return;
     }
 
     if (req.method === 'POST' && url.pathname === '/api/focus') {

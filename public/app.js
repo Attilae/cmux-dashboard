@@ -1,7 +1,7 @@
 import { contentSignature, isExplicit, requestCounts } from './model.js';
 import { patchHtml } from './dom.js';
 const AGENT_NAME = { claude: 'Claude', codex: 'Codex' };
-const KIND_NAME = { choice: 'Question', plan: 'Plan approval', asked: 'Possible follow-up' };
+const KIND_NAME = { choice: 'Question', plan: 'Plan approval', permission: 'Permission', asked: 'Possible follow-up' };
 const STATUS = {
   'needs-you': { cls: 'wait', text: 'Needs input' },
   working: { cls: 'run', text: 'Running' },
@@ -55,6 +55,7 @@ const store = {
 };
 
 let state = null;
+let reload = false; // something changed while a load was in flight
 let lastJson = '';
 let openProject = null;
 let opener = null;
@@ -238,15 +239,16 @@ function rememberNew() {
 function updateFeed() {
   const message = offline
     ? (lastOk ? `Offline · last updated ${ago(new Date(lastOk).toISOString())}` : 'Could not read the board.')
-    : (lastOk ? 'Live · checked every 5s' : 'Reading local sessions…');
+    : (lastOk ? (state?.live ? 'Live · cmux events' : 'Live · checked every 5s') : 'Reading local sessions…');
   if (els.feed.textContent !== message) els.feed.textContent = message;
   els.feed.classList.toggle('off', offline);
   $('#retry').hidden = !offline;
 }
 
 async function load() {
-  if (loading) return;
+  if (loading) { reload = true; return; }
   loading = true;
+  reload = false;
   const days = els.days.value;
   try {
     const res = await fetch(`/api/state?days=${days}`, { cache: 'no-store', signal: AbortSignal.timeout(12000) });
@@ -274,7 +276,7 @@ async function load() {
   } finally {
     loading = false;
     updateFeed();
-    if (days !== els.days.value) load();
+    if (reload || days !== els.days.value) load();
   }
 }
 
@@ -686,5 +688,7 @@ els.board.addEventListener('pointerleave', () => state && renderBoard());
 document.body.dataset.view = activeView;
 load();
 setInterval(load, POLL_MS);
+// Refresh as soon as cmux reports something. Polling stays as the fallback, and covers Codex logs.
+new EventSource('/api/events').addEventListener('change', load);
 // Keep relative times fresh even when the data hasn't changed.
 setInterval(() => state && render(), 60_000);

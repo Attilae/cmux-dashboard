@@ -17,7 +17,7 @@ It reads the agents' own logs (Claude Code recaps, last messages, AskUserQuestio
 
 ## Operating Context
 - Runs as `npm start` on 127.0.0.1:4317, ideally started from a cmux terminal and opened as a cmux browser pane.
-- Polls every 5 seconds; sessions move between states (needs input, running, your move, parked) on their own.
+- Refreshes on cmux events, with a 5-second poll as fallback; sessions move between states (needs input, running, your move, parked) on their own.
 - Actions: open a workspace in cmux, copy a resume command, dismiss a stale question, open a project's session drawer.
 
 ## Capabilities and Constraints
