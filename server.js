@@ -43,11 +43,15 @@ function readBody(req) {
   });
 }
 
+const STANDBY = process.argv.includes('--standby');
+const STANDBY_RETRY_MS = 3000;
+
 const listeners = new Set();
-const live = followCmux(() => {
+let live = null; // set once this process owns the port, so a waiting server never touches cmux
+function onCmuxChange() {
   syncPills();
   for (const res of listeners) res.write('event: change\ndata: {}\n\n');
-});
+}
 setInterval(() => {
   for (const res of listeners) res.write(': keep-alive\n\n');
 }, 25_000).unref();
@@ -55,7 +59,7 @@ setInterval(() => {
 // Sidebar pills work with no board open. Codex requests don't arrive as events, hence the timer.
 const pills = process.env.SIDEBAR_PILLS === '0' ? null : createPills();
 function syncPills() {
-  if (!pills || !live.connected) return;
+  if (!pills || !live?.connected) return;
   try {
     pills.sync(buildState({ lookbackDays: DEFAULT_DAYS, live }).questions);
   } catch (err) {
@@ -68,12 +72,12 @@ let closing = false;
 async function shutdown() {
   if (closing) return;
   closing = true;
-  live.stop();
+  live?.stop();
   await Promise.race([pills?.clear(), new Promise((done) => setTimeout(done, 2000))]);
   process.exit();
 }
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, shutdown);
-process.on('exit', () => live.stop());
+process.on('exit', () => live?.stop());
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
@@ -125,10 +129,25 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, HOST, () => {
+let waiting = false;
+server.on('error', (err) => {
+  if (err.code !== 'EADDRINUSE') throw err;
+  if (!STANDBY) {
+    console.error(`Port ${PORT} is in use. The board may already be running: http://127.0.0.1:${PORT}`);
+    process.exit(1);
+  }
+  if (!waiting) console.log(`Port ${PORT} is in use, probably by another board. Waiting to take over if it stops.`);
+  waiting = true;
+  setTimeout(() => server.listen(PORT, HOST), STANDBY_RETRY_MS);
+});
+
+server.on('listening', () => {
+  live = followCmux(onCmuxChange);
   const inCmux = !!process.env.CMUX_SOCKET_PATH || !!process.env.CMUX_WORKSPACE_ID;
   console.log(`cmux dashboard → http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
   if (!inCmux) {
     console.log('Tip: start it from a cmux terminal so "Open in cmux" can switch workspaces.');
   }
 });
+
+server.listen(PORT, HOST);

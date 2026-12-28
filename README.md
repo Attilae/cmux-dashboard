@@ -18,6 +18,21 @@ Then open it as a browser pane next to your work:
 /Applications/cmux.app/Contents/Resources/bin/cmux new-pane --type browser --url http://127.0.0.1:4317
 ```
 
+### In the cmux Dock
+
+This needs a cmux version whose Dock supports browser controls (0.64.7 doesn't). Put this in `~/.config/cmux/dock.json`; `cwd` is relative to your home folder:
+
+```json
+{
+  "controls": [
+    { "id": "board-server", "title": "Board server", "command": "npm run dock", "cwd": "Development/cmux-dashboard", "height": 120 },
+    { "id": "board", "title": "Agent Board", "type": "browser", "url": "http://127.0.0.1:4317", "chrome": false }
+  ]
+}
+```
+
+`npm run dock` waits instead of failing when a board is already running, and takes over if that one stops, so several Docks can share one board. If the page loads before the server is ready, reload it once. cmux only reads this file for a Dock it hasn't saved yet; for an existing one, reload the Dock config. A project's own `.cmux/dock.json` replaces this one inside that project.
+
 Options (environment variables): `PORT` (default `4317`), `LOOKBACK_DAYS` (default `14`), `SIDEBAR_PILLS=0` to turn off sidebar pills, and `CMUX_CLI` for a non-standard cmux path.
 
 `npm run check` prints what the board would show, without starting the server.

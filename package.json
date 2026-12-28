@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node server.js",
+    "dock": "node server.js --standby",
     "dev": "node --watch server.js",
     "check": "node scripts/check.js",
     "morning-brief": "node scripts/morning-brief.mjs",
